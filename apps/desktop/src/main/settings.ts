@@ -1,6 +1,7 @@
 import type { ClipboardMode, DockEdge, Settings } from '../shared/contract.ts';
 import { DEFAULT_SHORTCUT, isShortcut } from '../shared/shortcut.ts';
 import { resolve } from 'node:path';
+import type { PrivateFile } from './private-file.ts';
 
 const edges: readonly DockEdge[] = ['bottom', 'top', 'left', 'right'];
 const clipboardModes: readonly ClipboardMode[] = ['always', 'if-paste-fails', 'never'];
@@ -41,6 +42,15 @@ export function parseStoredSettings(value: unknown): Settings {
     settings.codexHome = value.codexHome;
   }
   return settings;
+}
+
+const unreadableProfileSettings = parseStoredSettings(null);
+
+export async function loadStoredSettings(file: PrivateFile): Promise<{ stored?: object; settings: Settings }> {
+  const result = await file.readJSONOrSetAside(value => typeof value === 'object' && value !== null && !Array.isArray(value) ? value : undefined);
+  if (result === 'missing') return { settings: defaultSettings };
+  if (result === 'unreadable') return { settings: unreadableProfileSettings };
+  return { stored: result.value, settings: parseStoredSettings(result.value) };
 }
 
 /** Keep host-specific stored fields out of the panel contract while preserving them on a save. */
