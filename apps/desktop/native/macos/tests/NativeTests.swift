@@ -223,6 +223,7 @@ final class NativeTestDriver {
                 }
                 result["clipboardText"] = board.string(forType: .string) ?? ""
                 result["rtf"] = board.data(forType: .rtf).map { Array($0) } ?? []
+                result["restorePending"] = session.delivery.restorePending
             case "units": result["checks"] = try units()
             case "state": break
             case "quit": session.shutdown(); write(["id": command["id"] ?? 0, "ok": true]); exit(0)
