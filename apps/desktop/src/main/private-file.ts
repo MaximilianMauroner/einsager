@@ -42,9 +42,16 @@ export class PrivateFile {
 
   read() { return readFile(this.file, 'utf8'); }
 
-  /** Renames a file that cannot be read, so the next write cannot destroy what it still holds. */
-  async keepAside() {
-    await rename(this.file, `${this.file}.unreadable-${Date.now()}`);
+  async readJSONOrSetAside<T>(accept: (value: unknown) => T | undefined): Promise<{ value: T } | 'missing' | 'unreadable'> {
+    try {
+      const value = accept(JSON.parse(await this.read()));
+      if (value !== undefined) return { value };
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return 'missing';
+    }
+    try { await rename(this.file, `${this.file}.unreadable-${Date.now()}`); }
+    catch (error) { console.error(`Could not keep the unreadable file ${this.file}:`, error); }
+    return 'unreadable';
   }
 
   write(contents: string) {

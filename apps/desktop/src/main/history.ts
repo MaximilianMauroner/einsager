@@ -17,19 +17,9 @@ export class TranscriptHistory {
 
   get entries(): readonly HistoryEntry[] { return this.items; }
 
-  /** A missing file starts an empty history. An unreadable one is kept aside, because the next save replaces it. */
   async load() {
-    let value: unknown;
-    try { value = JSON.parse(await this.file.read()); }
-    catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return;
-    }
-    if (Array.isArray(value)) {
-      this.items = value.filter(isEntry).slice(-HISTORY_LIMIT);
-      return;
-    }
-    try { await this.file.keepAside(); }
-    catch (error) { console.error('Could not keep the unreadable history file:', error); }
+    const stored = await this.file.readJSONOrSetAside(value => Array.isArray(value) ? value : undefined);
+    if (typeof stored === 'object') this.items = stored.value.filter(isEntry).slice(-HISTORY_LIMIT);
   }
 
   async add(text: string, recording: Recording, at = Date.now()) {

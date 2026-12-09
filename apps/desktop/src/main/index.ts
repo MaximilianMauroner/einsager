@@ -11,7 +11,7 @@ import { TranscriptDelivery } from './delivery';
 import { systemClipboard } from './system-clipboard';
 import { LinuxDesktop } from './linux/desktop';
 import { describeRecording, TranscriptHistory, type Recording } from './history';
-import { codexLoginFolders, defaultSettings, mergeSettings, parseStoredSettings, serializeStoredSettings } from './settings';
+import { codexLoginFolders, defaultSettings, loadStoredSettings, mergeSettings, serializeStoredSettings } from './settings';
 import { TrayPanel } from './panel';
 import { PrivateFile } from './private-file';
 import { MacKeyboard } from './keyboard';
@@ -30,7 +30,7 @@ let window: BrowserWindow;
 let panel: TrayPanel;
 let tray: Tray;
 let settings: Settings = defaultSettings;
-let storedSettings: unknown;
+let storedSettings: object | undefined;
 let status: SessionStatus = { state: 'idle' };
 let history: TranscriptHistory;
 let settingsFile: PrivateFile;
@@ -497,13 +497,7 @@ async function start() {
   await profileLock?.acquire(app.getPath('userData'));
   if (quitting) return;
   settingsFile = new PrivateFile(join(app.getPath('userData'), 'settings.json'));
-  try {
-    storedSettings = JSON.parse(await settingsFile.read());
-    settings = parseStoredSettings(storedSettings);
-  }
-  catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) settings = parseStoredSettings(null);
-  }
+  ({ stored: storedSettings, settings } = await loadStoredSettings(settingsFile));
   if (quitting) return;
   apiKeys = new ApiKeyStore(join(app.getPath('userData'), 'openai-api-key.enc'), safeStorage);
   hasApiKey = await apiKeys.hasKey();
