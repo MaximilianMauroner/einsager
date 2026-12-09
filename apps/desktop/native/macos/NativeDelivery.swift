@@ -8,6 +8,7 @@ final class NativeDelivery {
     private var restore: (() -> Void)?
     private(set) var lastText = ""
     var target: (() -> Bool)?
+    var restorePending: Bool { pending != nil }
 
     init(board: NSPasteboard = .general) { self.board = board }
 

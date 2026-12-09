@@ -189,17 +189,26 @@ try {
   measure('history-and-settings-materialized');
 
   const clipboard = (operation, fields = {}) => send('clipboard', { operation, ...fields });
+  const afterRestoreTimer = async () => {
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+      const result = await clipboard('read');
+      if (!result.restorePending) return result;
+      assert.ok(Date.now() < deadline, 'Clipboard restore timer did not fire');
+      await delay(50);
+    }
+  };
   await clipboard('seed');
-  await clipboard('deliver');
-  await delay(1100);
-  let restored = await clipboard('read');
+  let restored = await clipboard('deliver');
+  check('Checked paste keeps the transcript until the restore timer fires',
+    restored.restorePending && restored.clipboardText === 'Private fixture transcript');
+  restored = await afterRestoreTimer();
   check('Checked paste restores every clipboard type', restored.clipboardText === 'Original clipboard');
   assert.equal(Buffer.from(restored.rtf).toString(), '{\\rtf1\\ansi Original clipboard}');
   await clipboard('seed');
   await clipboard('deliver');
   await clipboard('external');
-  await delay(1100);
-  restored = await clipboard('read');
+  restored = await afterRestoreTimer();
   check('A later external copy wins over restoration', restored.clipboardText === 'External copy');
   await clipboard('seed');
   restored = await clipboard('deliver', { pasted: false, mode: 'never' });
