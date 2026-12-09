@@ -43,7 +43,9 @@ try {
   for (const stream of [application.process().stdout, application.process().stderr]) {
     stream?.on('data', chunk => appOutput.push(String(chunk)));
   }
-  const page = await application.firstWindow();
+  const findPillWindow = () => application.windows().find(window => window.url().endsWith('index.html'));
+  await expect.poll(findPillWindow, { timeout: 30_000 }).toBeTruthy();
+  const page = findPillWindow();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.getByRole('button', { name: 'Start hands-free dictation' }).waitFor();
