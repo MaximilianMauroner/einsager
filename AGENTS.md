@@ -54,6 +54,8 @@ evidence to attach.
 
 ## Rules for test runs
 
+- T3 agent shells set `ELECTRON_RUN_AS_NODE=1`. Prefix `pnpm test:desktop`,
+  `pnpm test:packaged` and Electron launches with `env -u ELECTRON_RUN_AS_NODE`.
 - The smoke tests use Chromium's fake microphone and an empty Codex folder.
   Do not point a test at a real login, a real API key, or your own profile.
 - The tests write screenshots to `.agents/artifacts/`. Git ignores that
