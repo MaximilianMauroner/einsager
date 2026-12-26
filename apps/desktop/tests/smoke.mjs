@@ -34,11 +34,13 @@ let application;
 // The app's own output explains a failure that Playwright reports only as a timeout.
 const appOutput = [];
 try {
+  const { ELECTRON_RUN_AS_NODE: _, ...env } = process.env;
   application = await electron.launch({
     ...(packaged ? { executablePath } : {}),
     args: [...(packaged ? [] : ['.']), `--user-data-dir=${profile}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(waylandPolicy ? ['--ozone-platform=x11'] : [])],
     // This exercises the conservative Wayland policy on Xvfb, not a real compositor.
-    env: { ...process.env, CODEX_HOME: codex, ...(waylandPolicy ? { XDG_SESSION_TYPE: 'wayland', WAYLAND_DISPLAY: 'test-policy' } : {}) },
+    // T3 agent shells set ELECTRON_RUN_AS_NODE, which starts Electron as plain Node.
+    env: { ...env, CODEX_HOME: codex, ...(waylandPolicy ? { XDG_SESSION_TYPE: 'wayland', WAYLAND_DISPLAY: 'test-policy' } : {}) },
   });
   for (const stream of [application.process().stdout, application.process().stderr]) {
     stream?.on('data', chunk => appOutput.push(String(chunk)));

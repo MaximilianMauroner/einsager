@@ -7,8 +7,9 @@ description: Launch the einsager Electron desktop app with an isolated profile, 
 
 `apps/desktop/tests/smoke.mjs` is the harness. It starts the real Electron app
 with Playwright, clicks the pill as a user does, and writes screenshots. Each
-run uses a new profile directory and an empty Codex folder, so two runs can
-work side by side and no run touches your own einsager profile.
+run uses a new profile directory and an empty Codex folder, so no run touches
+your own einsager profile. The desktop is not isolated: a run uses its
+clipboard, cursor, and focus. `xvfb-run` gives a Linux run a virtual display.
 
 The harness drives the Electron host. On macOS the shipped host is native
 AppKit, and `pnpm test:packaged` hands over to `apps/desktop/tests/native-macos.mjs`.
